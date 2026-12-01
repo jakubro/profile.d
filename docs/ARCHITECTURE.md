@@ -7,12 +7,12 @@ Internal notes for working on profile.d itself. For using it, start at [what pro
 | Path | Contents |
 |---|---|
 | `bin/install` | The installer. Also the update command, and the only file with real logic in it |
-| `src/include` | The two loader functions, sourced into every shell |
-| `src/bashrc` | The shell entry point: sources `include`, then runs the three shell stages |
+| `src/include` | The loader functions, sourced into every shell |
+| `src/bashrc` | The shell entry point: sources `include`, then runs the shell stages |
 | `home/` | `.bashrc`, `.bash_profile`, `.profile` - symlinked into the user's home directory |
 | `hooks/<stage>/` | profile.d's own hooks, loaded before any plugin's |
 | `examples/` | A sample `.profiledrc` and an empty plugin skeleton |
-| `tests/` | A containerised install test and two unit tests |
+| `tests/` | A containerised install test and unit tests |
 | `docs/`, `site/` | This documentation and the Astro project that publishes it |
 
 ## Loading
@@ -76,7 +76,7 @@ own a config tree - but it is worth knowing before adding one.
 ## Tests
 
 `tests/test.sh <image>` runs the suite in a container against a distribution image; `tests/test-entrypoint.sh` is what
-runs inside it, and calls the two unit tests before doing a real install, an update, and a direnv exercise.
+runs inside it, and calls the unit tests before doing a real install, an update, and a direnv exercise.
 
 `tests/test-install.sh` covers `get_lib_remote`, `install_dir`'s refusal to link a path onto itself, and which plugins
 `uninstall_plugins` decides to remove; it sources `bin/install` with `PROFILE_D_DEFINE_ONLY` set, which suppresses the
@@ -84,9 +84,11 @@ call to `main`, and drives the removal cases against a throwaway `$HOME`. `tests
 prompt-hook registration file directly inside an interactive shell, since the hook is a no-op without one.
 
 ```console
-$ tests/test.sh fedora
-$ tests/test.sh ubuntu
+$ just test
+$ just test-images fedora ubuntu
 ```
 
+`just test` runs the unit tests under a time and memory cap; `just test-images` runs `tests/test.sh` per image and needs docker.
+
 Nothing is wired to CI beyond the documentation build - the install tests need a container and a package manager, and
-`tests/test.sh` is the way to run them.
+`just test-images` is the way to run them.

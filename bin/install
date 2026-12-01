@@ -1,4 +1,5 @@
 #!/bin/bash
+# Install or update profile.d and the plugins ~/.profiledrc lists.
 set -o pipefail
 
 # To install: curl https://raw.githubusercontent.com/jakubro/profile.d/main/bin/install | bash

@@ -1,1 +1,2 @@
 #!/bin/bash
+# Run by profile.d after linking the plugin's home/ directory.

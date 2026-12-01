@@ -1,4 +1,5 @@
 #!/bin/bash
+# Wrap PROMPT_COMMAND with the pre-prompt and post-prompt stages.
 
 if [[ $- == *i* ]]; then
 

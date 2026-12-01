@@ -1,13 +1,13 @@
-/* Two adjustments to Starlight's three-column layout, both driven by --profile-d-toc-width.
+/* Adjustments to Starlight's three-column layout, driven by --site-toc-width.
    Unlayered on purpose - an unlayered declaration outranks Starlight's `starlight.core` layer. */
 
 :root {
-  --profile-d-toc-width: 20rem;
+  --site-toc-width: 24rem;
 }
 
 @media (min-width: 72rem) {
   .right-sidebar-container {
-    width: min(var(--profile-d-toc-width), 33%);
+    width: min(var(--site-toc-width), 33%);
   }
 
   /* Starlight sizes this from --sl-sidebar-width too; filling the content box tracks the rail. */
@@ -18,6 +18,6 @@
   [data-has-sidebar][data-has-toc] .main-pane {
     --sl-content-margin-inline: auto;
 
-    width: calc(100% - min(var(--profile-d-toc-width), 33%));
+    width: calc(100% - min(var(--site-toc-width), 33%));
   }
 }

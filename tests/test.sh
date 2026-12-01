@@ -1,4 +1,5 @@
 #!/bin/bash
+# Run the container test against a distribution image.
 
 script_name=$(basename "$0") || exit 1
 script_dir=$(dirname "$(realpath "$0")") || exit 1

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Runs inside a distribution container: installs prerequisites, then runs the tests.
 
 log_header() {
 

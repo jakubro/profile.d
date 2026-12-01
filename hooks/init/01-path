@@ -1,3 +1,4 @@
 #!/bin/bash
+# Put ~/.local/bin ahead of the system path.
 
 export PATH=~/.local/bin:$PATH

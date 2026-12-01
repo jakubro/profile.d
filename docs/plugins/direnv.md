@@ -73,7 +73,8 @@ there is a `yarn.lock` or a `package.json`. `yarn` is installed globally if need
 
 Watches `package.json`, `package-lock.json` and `yarn.lock`, so a changed manifest reloads the environment.
 
-Installing a version here clears nvm's `default` alias - see [Known issues](#known-issues).
+Installing a version here leaves nvm's `default` alias as it was; when none was set, the alias nvm adds for the
+first version is removed again.
 
 ## `use python [<version>] [--root=<dir>] [--upgrade-pip] [--write-requirements]`
 
@@ -161,15 +162,6 @@ they are not prerequisites - though installing [pyenv](pyenv.md) as a plugin ins
 [build dependencies](pyenv.md#requirements) documented in one place.
 
 ## Known issues
-
-**`use node` clears nvm's `default` alias whenever it installs a version.** The intent was to undo nvm making the
-first version you install the global default, and only in that case - but the check for an existing default cannot
-see one, so it fires every time. If a bare `node` outside your projects stops resolving after direnv installed a
-version for one of them, set it again:
-
-```console
-$ nvm alias default 24
-```
 
 **`use python` reads `.pvmrc`, not `.python-version`.** pyenv's own file is ignored here, so a project already using
 `pyenv local` needs the version named in `.envrc` or duplicated into `.pvmrc`.

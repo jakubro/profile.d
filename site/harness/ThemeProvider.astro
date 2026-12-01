@@ -1,7 +1,7 @@
 ---
-// Starlight's ThemeProvider with one change: a first visit is seeded to light rather than
-// following the OS. Seeding storage rather than just painting light is what makes it stick -
-// the theme picker re-applies its own stored value on hydration and would otherwise win.
+// Starlight's ThemeProvider with one change: a first visit is seeded to light, not the OS theme.
+// The seed goes into storage, not only into the paint, so that it sticks.
+// The theme picker re-applies its own stored value on hydration and would otherwise win.
 import { Icon } from '@astrojs/starlight/components';
 ---
 

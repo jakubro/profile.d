@@ -1,4 +1,6 @@
 #!/bin/bash
+# Plugin list the container test installs from the local plugins/ checkout.
+# shellcheck disable=SC2034
 
 PLUGINS=(
   "$PLUGIN_SOURCE/profile.d-autojump"

@@ -1,3 +1,4 @@
 #!/bin/bash
+# Alias the installer so a shell can update profile.d.
 
 alias profile.d-install="~/.profile.d/lib/bin/install"

@@ -1,4 +1,5 @@
 #!/bin/bash
+# The functions that load a stage from profile.d and each plugin.
 
 __profile_d_load__() {
 

@@ -1,0 +1,8 @@
+{
+  "path": ["bin", "hooks", "src", "tests", "home", "examples"],
+  "format": ["bash"],
+  "minTokens": 100,
+  "mode": "weak",
+  "reporters": ["console"],
+  "output": "/tmp/profile.d--jscpd"
+}

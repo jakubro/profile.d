@@ -1,0 +1,4 @@
+# shellcheck settings; shell.just passes this file with --rcfile.
+shell=bash
+# Sources name runtime paths, such as /etc/bashrc, that shellcheck cannot follow.
+disable=SC1090,SC1091

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Source the loader and run the shell stages.
 
 \. ~/.profile.d/lib/src/include
 

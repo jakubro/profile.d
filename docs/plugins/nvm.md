@@ -53,6 +53,3 @@ is missing, and restores dependencies.
 
 `curl` and `git`, both of which profile.d already ensures. Building native modules later needs a compiler toolchain,
 which nvm does not install.
-
-If you also use [direnv](direnv.md), note that its `use node` clears nvm's `default` alias whenever it installs a
-version - see that plugin's [known issues](direnv.md#known-issues).

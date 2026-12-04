@@ -4,9 +4,7 @@
 
 PLUGINS=(
   https://github.com/jakubro/profile.d-autojump
-  https://github.com/jakubro/profile.d-direnv
   https://github.com/jakubro/profile.d-hstr
   https://github.com/jakubro/profile.d-liquidprompt
-  https://github.com/jakubro/profile.d-nvm
-  https://github.com/jakubro/profile.d-pyenv
+  https://github.com/jakubro/profile.d-mise
 )

@@ -1,7 +1,7 @@
 /** The profile.d docs site: its sidebar over the scaffold. */
 import { defineSite } from './harness/define-site.mjs'
 
-// Ordered by what a reader needs first - a task before a contract, never alphabetically.
+/** Ordered by what a reader needs first - a task before a contract, never alphabetically. */
 const SIDEBAR = [
   {
     label: 'Start',
@@ -27,6 +27,7 @@ const SIDEBAR = [
       { label: 'direnv', slug: 'plugins/direnv' },
       { label: 'hstr', slug: 'plugins/hstr' },
       { label: 'liquidprompt', slug: 'plugins/liquidprompt' },
+      { label: 'mise', slug: 'plugins/mise' },
       { label: 'nvm', slug: 'plugins/nvm' },
       { label: 'pyenv', slug: 'plugins/pyenv' },
     ],
@@ -38,7 +39,10 @@ const SIDEBAR = [
   {
     label: 'Internal',
     collapsed: true,
-    items: [{ label: 'Architecture', slug: 'architecture' }],
+    items: [
+      { label: 'Architecture', slug: 'architecture' },
+      { label: 'Guidelines', slug: 'guidelines' },
+    ],
   },
 ]
 

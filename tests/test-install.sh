@@ -77,8 +77,8 @@ assert_equal "leaves it a directory, not a symlink" "no" "$([ -L "$target" ] && 
 echo "plugin_name"
 
 assert_equal "names a path entry by its last segment" "my-plugin" "$(call_sourced plugin_name /work/my-plugin)"
-assert_equal "names a URL entry by its last segment" "profile.d-pyenv" \
-  "$(call_sourced plugin_name https://x/profile.d-pyenv)"
+assert_equal "names a URL entry by its last segment" "profile.d-mise" \
+  "$(call_sourced plugin_name https://x/profile.d-mise)"
 assert_equal "names an entry by the part after a '#'" "profile.d-dotfiles" \
   "$(call_sourced plugin_name /work/dotfiles#profile.d-dotfiles)"
 assert_equal "rejects a name holding a '/'" "rejected" \
@@ -164,15 +164,15 @@ run_uninstall() {
 # plugin and an unlisted one have to be present together for the defect to show.
 assert_equal \
   "removes a plugin the config no longer lists" \
-  "profile.d-direnv profile.d-pyenv" \
-  "$(run_uninstall plugins 'https://x/profile.d-direnv https://x/profile.d-pyenv' \
-    'profile.d-direnv profile.d-hstr profile.d-pyenv')"
+  "profile.d-autojump profile.d-mise" \
+  "$(run_uninstall plugins 'https://x/profile.d-autojump https://x/profile.d-mise' \
+    'profile.d-autojump profile.d-hstr profile.d-mise')"
 
 assert_equal \
   "keeps every plugin the config still lists" \
-  "profile.d-direnv profile.d-pyenv" \
-  "$(run_uninstall plugins 'https://x/profile.d-direnv https://x/profile.d-pyenv' \
-    'profile.d-direnv profile.d-pyenv')"
+  "profile.d-autojump profile.d-mise" \
+  "$(run_uninstall plugins 'https://x/profile.d-autojump https://x/profile.d-mise' \
+    'profile.d-autojump profile.d-mise')"
 
 assert_equal \
   "keeps a plugin under the name after its '#'" \
@@ -182,7 +182,7 @@ assert_equal \
 assert_equal \
   "removes everything when the config lists nothing" \
   "" \
-  "$(run_uninstall plugins '' 'profile.d-direnv')"
+  "$(run_uninstall plugins '' 'profile.d-mise')"
 
 # An unexpanded glob would otherwise be taken for a plugin named "*" and announced on the first
 # install. Two things make this scenario the only one that shows it: the config has to be empty,

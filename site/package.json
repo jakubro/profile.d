@@ -19,6 +19,11 @@
   "devDependencies": {
     "knip": "6.43.0",
     "typescript": "7.0.2",
-    "@biomejs/biome": "2.6.3"
+    "@biomejs/biome": "2.6.3",
+    "eslint": "10.16.0",
+    "eslint-plugin-jsdoc": "63.3.3",
+    "@stylistic/eslint-plugin": "6.0.1",
+    "@babel/eslint-parser": "8.1.2",
+    "@babel/core": "8.1.4"
   }
 }

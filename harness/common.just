@@ -43,7 +43,7 @@ test-cov *ARGS: && test-extra
 # Mutation-test TARGET when the repository runs one flavour; by hand, never in check
 mutate TARGET: (compose "mutate" "mutate" "" TARGET)
 
-# ASCII prose over every flavour's files, then copied code and its reasons
+# ASCII prose over every flavour's files, the Markdown shape, then copied code and its reasons
 lint-common:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -53,6 +53,13 @@ lint-common:
     else
         echo "==> prose"
         python3 -I {{ source_directory() }}/prose.py {{ PROSE_FLAGS }} {{ PATHS }} 2>&1 | {{ WARNINGS }}
+    fi
+
+    if [ -f {{ source_directory() }}/markdown.py ]; then
+        echo "==> markdown"
+        python3 -I {{ source_directory() }}/markdown.py {{ PATHS }} 2>&1 | {{ WARNINGS }}
+    else
+        echo "==> markdown skipped: off"
     fi
 
     echo "==> jscpd"

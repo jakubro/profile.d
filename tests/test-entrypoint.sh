@@ -27,13 +27,6 @@ log_header "Installing prerequisites"
 
 if command -v dnf &>/dev/null; then
 
-  dnf install -y \
-    make gcc patch \
-    zlib-devel bzip2 bzip2-devel \
-    readline-devel sqlite sqlite-devel \
-    openssl-devel tk-devel libffi-devel \
-    xz-devel libuuid-devel gdbm-libs \
-    libnsl2 || exit 1
   dnf install -y gettext || exit 1
 
 elif command -v apt &>/dev/null; then
@@ -42,12 +35,6 @@ elif command -v apt &>/dev/null; then
   export TZ=Etc/UTC
 
   apt update -y || exit 1
-  apt install -y \
-    build-essential libssl-dev zlib1g-dev \
-    libbz2-dev libreadline-dev libsqlite3-dev \
-    curl libncursesw5-dev xz-utils \
-    tk-dev libxml2-dev libxmlsec1-dev \
-    libffi-dev liblzma-dev || exit 1
   apt install -y gettext || exit 1
 
 else
@@ -83,8 +70,19 @@ set -o allexport
 \. ~/.bashrc || exit 1
 set +o allexport
 
-log_header "Testing direnv"
+log_header "Testing mise"
 
-cp "$script_dir"/.envrc ~/.envrc || exit 1
-direnv allow ~/.envrc || exit 1
-direnv exec ~ echo "hello world" || exit 1
+mkdir -p ~/project || exit 1
+cat >~/project/mise.toml <<'TOML' || exit 1
+[env]
+PROFILE_D_TEST = "hello world"
+
+[tools]
+node = "24"
+TOML
+
+mise trust ~/project/mise.toml || exit 1
+(cd ~/project && mise install) || exit 1
+
+[ "$(bash -lc 'cd ~/project && printenv PROFILE_D_TEST')" = "hello world" ] || exit 1
+[[ "$(bash -lc 'cd ~/project && node --version')" == v24.* ]] || exit 1

@@ -2,44 +2,22 @@
 
 > **Audience**: engineers working on this codebase. Nothing here describes how to use profile.d.
 >
-> **Purpose**: the conventions particular to profile.d. For how the pieces fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
-
-The conventions on testing, JavaScript, shell, comments, documentation voice and markdown are under [Shared conventions](#shared-conventions) at the end of this guide, and this guide does not repeat them.
-
----
-
-## 1. Shell
-
-- **A hook's file name carries its order.** Files load in glob order and every file but `README.md` is sourced; there is no registry and no ordering metadata, so a hook that must run first is numbered first (`01-register-prompt-hooks`).
-- **Compare a name in a variable of its own.** Bash `local` is scoped to the function, so a comparison reusing the variable of the loop that collects the names compares the last entry against itself.
-- **Test that a cached value exists with `declare -p`,** never by reading its first element: an empty array and an absent cache read alike.
-- **Test that `BASH_SOURCE[0]` names a file before trusting it.** Read inside a function it holds the string `main` under a pipe, never the empty string it holds at top level.
-- **Refuse to link a path onto itself.** `mklink` removes its target before linking, so a self-targeting install deletes the tree.
-
-The reasons are in [ARCHITECTURE.md](ARCHITECTURE.md), under Loading, Installing and Linking dotfiles.
-
-## 2. Testing
-
-- **`bin/install` is tested by sourcing it with `PROFILE_D_DEFINE_ONLY` set,** which suppresses the call to `main`. The removal cases run against a throwaway `$HOME`.
-- **A hook that is a no-op outside an interactive shell is tested by sourcing it in an interactive shell.**
-- **`tests/test.sh <image>` runs the real install, an update and a mise exercise in a container,** one distribution image per run; `just test-images` runs it per image and needs docker.
-
-## 3. Documentation
-
-Every page under `docs/` appears in the sidebar of `site/astro.config.mjs`, ordered by what a reader needs first: a task before a contract.
+> **Purpose**: the conventions code, tests and documents in this repository follow. For how the pieces fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 <!-- shared:conventions -->
-## Shared conventions
-
 Each rule names what is easy to get wrong, not what a competent engineer already does by reflex. A rule a tool enforces is still written down, so code is right the first time.
 <!-- /shared:conventions -->
 
+## The documentation site
+
+Every page under `docs/` appears in the sidebar of `site/astro.config.mjs`, ordered by what a reader needs first: a task before a contract.
+
 <!-- shared:testing -->
-### Testing
+## Testing
 
 A test pays for itself only by catching a regression that a user or consumer would notice and nothing cheaper catches. Every other test is maintenance cost.
 
-#### Principles
+### Principles
 
 - **Two-sided acid test.** A test fails on a wrong implementation and passes on a correct rewrite that keeps the contract: a rewording, a restyle, a refactor. One that fails the second half is a change detector and is deleted or rewritten to the contract, never updated to the new wording. Deleting or rewriting a test that pins implementation is ordinary work, never weakening the suite.
 - **Test stable invariants** (keys, relationships, contracts), not derived or computed values, which break when logic legitimately evolves.
@@ -53,7 +31,7 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **A property test states the helper's contract, never its implementation.** The expected value comes from the contract or an independent parser, never from the helper's own arithmetic. A counterexample the search finds is pinned beside its fix.
 - **Coverage floors and mutation runs locate untested contracts and are never quotas.** A surviving mutant in a string literal or display code is no gap, a line reached only through a private-helper test is not covered, and one test may cover several claims.
 
-#### Expected values and mocks
+### Expected values and mocks
 
 - **The expected value is independent of the code under test.** A literal written by hand, or the output of an independent reader. Never a field read back from the config it was parsed from, a live object's own attribute, a constant, or a formula recomputed from the source's own rounding or formatting.
 - **Ask what source change would make the test fail.** If the only answer is editing the artifact the expectation was derived from, it is not a test.
@@ -63,7 +41,7 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **Two hand-kept copies are never held in step by a test.** Import one copy, or generate one from the other and check the generator once. A hand-written document is checked at release review, never by a suite test that reads it.
 - **A test whose failure only warns cannot fail the run.** Make it block or delete it.
 
-#### Not tested
+### Not tested
 
 - **Language and framework guarantees:** dataclass defaults, `default_factory` execution, enum or `Literal` membership, `isinstance` on typed constructs, a framework's serialization, render counts. The declaration is the spec.
 - **A mocked collaborator echoed back:** mocking the only collaborator and asserting its return reaches the response tests the framework.
@@ -73,7 +51,7 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **The harness:** fakes, shims, stand-in databases, fixtures, sandboxes and test helpers. Delete the test unless the harness ships to users.
 - **A past bug's one-off shape:** a test named after an incident or a review ruling, or one per error variant a fix once handled.
 
-#### Tests that fail on no bug
+### Tests that fail on no bug
 
 | Shape                 | Example                                                                               | Fix                                        |
 | --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -87,7 +65,7 @@ A test pays for itself only by catching a regression that a user or consumer wou
 | Incident pin          | a test named for one review ruling; one test per error variant a fix once handled     | fold into the contract test or delete      |
 | Harness test          | asserting a stand-in database answers like the vendor                                 | delete                                     |
 
-#### Running tests
+### Running tests
 
 - **A warning fails the step that prints it.** Test runners escalate warnings to errors, and every other step of the gate passes its output through a filter that fails on a warning line. A warning that cannot be removed at its cause is dropped by name with the reason it cannot be, so any other warning from the same tool still fails.
 - **Writes go to temporary paths,** never the working tree.
@@ -95,10 +73,16 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **Every run is capped** in time and memory by the recipe; a heavier run raises its own cap through the recipe's variables.
 <!-- /shared:testing -->
 
-<!-- shared:shell -->
-### Shell
+### The profile.d suite
 
-#### Style
+- **`bin/install` is tested by sourcing it with `PROFILE_D_DEFINE_ONLY` set,** which suppresses the call to `main`. The removal cases run against a throwaway `$HOME`.
+- **A hook that is a no-op outside an interactive shell is tested by sourcing it in an interactive shell.**
+- **`tests/test.sh <image>` runs the real install, an update and a mise exercise in a container,** one distribution image per run; `just test-images` runs it per image and needs docker.
+
+<!-- shared:shell -->
+## Shell
+
+### Style
 
 - **`#!/bin/bash`,** never `#!/bin/sh` unless POSIX portability is genuinely needed. A single-line `# ...` header comment follows the shebang.
 - **`set -euo pipefail` right after the header.** A file that omits it says why: a sourced file must not leak strict mode to its caller, and a command pass-through must not impose it on arbitrary commands.
@@ -108,7 +92,7 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **Functions and locals are lowercase** with underscores, locals declared with `local`; a private helper is underscore-prefixed. Environment exports and constants are UPPERCASE; constants sit at the top of the script. No camelCase.
 - **A public function has a single-line `# ...` comment immediately before its definition.** A private helper gets one only where it names something a reader would get wrong. Section markers (`# ----`) appear only in in-container installation scripts.
 
-#### Pitfalls
+### Pitfalls
 
 - **An unquoted expansion word-splits and globs.** `[[ "$config_path" = "foo" ]]`, never `[ $config_path = "foo" ]`.
 - **`cd "$dir" && cmd` without strict mode runs in the wrong directory when `cd` fails.** Rely on `set -e`, `cd "$dir" || exit 1`, or `pushd` and `popd`.
@@ -116,17 +100,27 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **A pipeline reports only its last command's status.** `pipefail` is part of strict mode; otherwise check `PIPESTATUS`.
 <!-- /shared:shell -->
 
+### Hooks and the installer
+
+- **A hook's file name carries its order.** Files load in glob order and every file but `README.md` is sourced; there is no registry and no ordering metadata, so a hook that must run first is numbered first (`01-register-prompt-hooks`).
+- **Compare a name in a variable of its own.** Bash `local` is scoped to the function, so a comparison reusing the variable of the loop that collects the names compares the last entry against itself.
+- **Test that a cached value exists with `declare -p`,** never by reading its first element: an empty array and an absent cache read alike.
+- **Test that `BASH_SOURCE[0]` names a file before trusting it.** Read inside a function it holds the string `main` under a pipe, never the empty string it holds at top level.
+- **Refuse to link a path onto itself.** `mklink` removes its target before linking, so a self-targeting install deletes the tree.
+
+The reasons are in [ARCHITECTURE.md](ARCHITECTURE.md), under Loading, Installing and Linking dotfiles.
+
 <!-- shared:js-ts -->
-### JS and TS
+## JavaScript
 
 Biome formats and lints where the project configures it, `tsc` checks types under `strict`, and Vitest runs the unit tests.
 
-#### Naming and files
+### Naming and files
 
 - **camelCase** for functions, methods, variables and parameters. **PascalCase** for classes, components, type aliases and `@typedef` names. **UPPER_SNAKE_CASE** for module-level constants.
 - **File names:** PascalCase for a file holding one component or class; camelCase by domain otherwise (`sessionTree.js`), never a generic `helpers.js`.
 
-#### Types
+### Types
 
 - **Inference first:** a value the checker already types gets no annotation.
 - **A declaration annotation where the code reads a narrower or wider type than the checker infers.**
@@ -136,7 +130,7 @@ Biome formats and lints where the project configures it, `tsc` checks types unde
 - **An expression carrying several casts, or a cast in the middle of one,** is split into statements, each value in a `const`.
 - **A value narrowed by a check is copied into a `const` before a closure reads it.** Inside a callback the checker forgets the narrowing of a `let` or a property.
 
-#### Narrowing
+### Narrowing
 
 - **Never narrow with a cast,** in JSDoc form or TypeScript's `as`, or with a non-null assertion `x!`. It only quiets the checker, and the program still fails on the missing value at a line that names nothing. A value that may be null, undefined, unknown or wider than the code reads (a query selector, a lookup, `find`, a ref's `current`, a caught value) is checked.
 - **A required value:** an explicit throw naming what is missing. Product code holds one generic helper, `must(value, what)`, returning the value or throwing `what is missing`. A function serialized into another context, such as a Playwright `page.evaluate` body, carries the check inline, since it imports nothing.
@@ -148,14 +142,14 @@ Biome formats and lints where the project configures it, `tsc` checks types unde
 const root = must(document.getElementById('root'), '#root')
 ```
 
-#### File header and layout
+### File header and layout
 
 - **Every file opens with a one-line `/** Brief description. */` comment,** after a shebang where there is one, then a blank line before the imports. A file that only re-exports (a barrel) carries none. A test file carries its file header and no other comment unless the comment rules admit one: test names document.
 - **A blank line separates a multi-line block** (an `if`, loop, `try`, function, object or call spanning lines) from the statements around it; consecutive one-line statements stay tight.
 <!-- /shared:js-ts -->
 
 <!-- shared:js -->
-### JS
+### JSDoc
 
 JavaScript is typed through JSDoc and checked by `tsc` under `strict` with `checkJs`.
 
@@ -187,9 +181,9 @@ function formatDuration(seconds) {
 <!-- /shared:js -->
 
 <!-- shared:comments -->
-### Comments
+## Comments
 
-#### The default is none
+### The default is none
 
 - **A comment is denied by default.** Code is the documentation, and a comment concedes the code failed to carry its own meaning.
 - **A comment needs one named thing a senior reader gets wrong without it:** a gotcha, a non-obvious algorithm, a deliberate deviation, or a constraint invisible from the line. If it cannot be named in one sentence, there is no comment. "It clarifies" and "it documents intent" name nothing.
@@ -198,7 +192,7 @@ function formatDuration(seconds) {
 - **Exceptions that need no named justification:** the file header, and the public-surface docstring a language section above requires. A private member's docstring is not an exception.
 - **Deleting a comment requires it to be wrong, stale or one of the shapes below,** never merely uncertain.
 
-#### What a comment is
+### What a comment is
 
 - **Code shows how; a comment explains why,** and only when it is non-obvious to a senior reader. The audience is engineers who know the language, the libraries and this codebase.
 - **Never explain language semantics, library APIs, type-system mechanics or arithmetic clear from the line,** narrate obvious control flow, or restate a name, except in the mandated public-surface docstring above.
@@ -210,7 +204,7 @@ function formatDuration(seconds) {
 - **A statement that was true when written and cannot announce its own staleness** ("currently", "not yet", "the new parser", a measurement) does not belong in a surface that implies permanence. Put it in a tracker or a report that carries its own date.
 - **A TODO is `TODO: category: explanation`,** with enough context to act on without the surrounding code. It is reserved for follow-up work outside the change's scope, never for deferring part of the change itself.
 
-#### Form and width
+### Form and width
 
 - **One line is the target, not the floor.** A second line carries a fact the first does not, or it is deleted.
 - **Lines stay near 100 to 115 characters,** or the formatter's limit where one is set. A comment that compresses to one line is one line, and a block comment keeps the one-line target instead of wrapping a paragraph; one that does not is split into tight lines, each a complete thought, never word-wrapped mid-thought and never one crammed line.
@@ -218,13 +212,13 @@ function formatDuration(seconds) {
 - **Form follows role** in a language with two comment forms. A block comment (`/** */`, a docstring) describes the subject it sits on: a file header, a module-level or class-level declaration. A line comment (`//`, `#`) explains code inside a body, even above a local declaration. A note trailing a declaration moves above it as a block comment.
 - **Every file declares its purpose at the top,** in the form the language uses: a docstring, a `/** */` line or a `#` header.
 
-#### Characters
+### Characters
 
 - **Code, comments, docstrings and identifiers are pure ASCII.** Hyphen for dashes, `<=`, `>=`, `!=` and `->` for operators, straight quotes. Prose in a comment stays ASCII even where a string literal does not.
 - **A string literal is ASCII unless it is user-facing display text:** a prompt, a label, a human-facing error message. Test, log and internal strings stay ASCII.
 - **Markdown prose and plain-text documents are exempt.** A fenced code block inside Markdown is not.
 
-#### The sweep
+### The sweep
 
 - **Every code change ends with a comment sweep,** a one-line edit as much as a large one. Re-check each comment and docstring the change touched against these rules, and list each with its verdict. "Comments reviewed" with no list does not clear it.
 - **A comment the change added arrives with the thing it needed to name.** Without it, the comment is removed.
@@ -232,7 +226,7 @@ function formatDuration(seconds) {
 <!-- /shared:comments -->
 
 <!-- shared:documentation -->
-### Documentation voice
+## Documentation voice
 
 Every document except `README.md` states what the product does, in a neutral register: site pages, guides, references, guidelines and architecture documents. A README keeps a voice of its own. Prose that is itself the product, such as marketing copy, is outside the rule.
 
@@ -243,7 +237,7 @@ Every document except `README.md` states what the product does, in a neutral reg
 <!-- /shared:documentation -->
 
 <!-- shared:markdown -->
-### Markdown
+## Markdown
 
 Markdown is end-user prose, which the ASCII rule for code does not reach.
 

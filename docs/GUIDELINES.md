@@ -30,6 +30,7 @@ A test pays for itself only by catching a regression that a user or consumer wou
 - **Keep as load-bearing:** one negative case per conformance rule or error code, real-dependency integration, containment, data loss, races, leaks, and a property test where a pure helper promises something for every input.
 - **A property test states the helper's contract, never its implementation.** The expected value comes from the contract or an independent parser, never from the helper's own arithmetic. A counterexample the search finds is pinned beside its fix.
 - **Coverage floors and mutation runs locate untested contracts and are never quotas.** A surviving mutant in a string literal or display code is no gap, a line reached only through a private-helper test is not covered, and one test may cover several claims.
+- **A unit-test file covers one source module** and splits when that module splits. An end-to-end file covers one feature.
 
 ### Expected values and mocks
 
@@ -118,6 +119,8 @@ Biome formats and lints where the project configures it, `tsc` checks types unde
 ### Naming and files
 
 - **camelCase** for functions, methods, variables and parameters. **PascalCase** for classes, components, type aliases and `@typedef` names. **UPPER_SNAKE_CASE** for module-level constants.
+- **One component or one class per file.** A private component under about 30 lines and the error classes the file throws sit beside it; a file of functions holds one subject.
+- **A file stays under about 500 lines, a test file under about 1,000.** The cap is advisory: a file whose one subject needs more lines keeps them.
 - **File names:** PascalCase for a file holding one component or class; camelCase by domain otherwise (`sessionTree.js`), never a generic `helpers.js`.
 
 ### Types

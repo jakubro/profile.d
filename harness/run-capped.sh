@@ -36,6 +36,10 @@ shift 3
 
 POLL_SECONDS=0.5
 
+# Rootless podman keeps one pause process for the life of its user namespace and records it here.
+# Killing it leaves a pid file naming a dead process, and every later podman call fails.
+PAUSE_PID_FILE=${XDG_RUNTIME_DIR:-/run/user/${_CONTAINERS_ROOTLESS_UID:-$UID}}/libpod/tmp/pause.pid
+
 # /proc may be an outer pid namespace's, as in a nested container: there $$ names another process, and ps cannot read it.
 # So the monitor reads its own entry through /proc/self, and every pid from /proc comes with its pid in this namespace.
 read -r SELF_STAT </proc/self/stat
@@ -131,7 +135,11 @@ halt() {
 # the pid in this namespace, which kill takes, and the pid in /proc, which names its files there.
 # The monitor is a child subreaper, so orphans and setsid escapees stay in the walk.
 tree() {
-  { cat /proc/[0-9]*/stat 2>/dev/null || true; } | awk -v root="$SELF_PID" -v own="$OWN_GROUP" -v depth="$NS_DEPTH" '
+  local spare=
+
+  { read -r spare <"$PAUSE_PID_FILE"; } 2>/dev/null || true
+
+  { cat /proc/[0-9]*/stat 2>/dev/null || true; } | awk -v root="$SELF_PID" -v own="$OWN_GROUP" -v depth="$NS_DEPTH" -v spare="$spare" '
     {
       rest = $0
       sub(/^.*\) /, "", rest)
@@ -158,7 +166,7 @@ tree() {
       for (p in found) {
         if (p == root || group[p] == own || state[p] ~ /^Z/) continue
         mine = own_pid(p)
-        if (mine != "") out = out (out == "" ? "" : " ") mine ":" p
+        if (mine != "" && mine != spare) out = out (out == "" ? "" : " ") mine ":" p
       }
       print out
     }'

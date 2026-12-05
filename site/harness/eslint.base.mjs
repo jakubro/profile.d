@@ -59,6 +59,8 @@ export default [
       'local/inline-param-type': 'error',
       'local/nested-cast': 'error',
       'local/narrowing-cast': 'error',
+      'local/one-component-per-file': 'error',
+      'local/one-class-per-file': 'error',
     },
   },
 ]

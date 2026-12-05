@@ -55,7 +55,33 @@ log_header "Testing prompt hook registration"
 log_header "Testing installation"
 
 PLUGIN_SOURCE="$root_dir"/plugins envsubst <"$script_dir"/.profiledrc >~/.profiledrc || exit 1
-/bin/bash "$root_dir"/src/bin/install || exit 1
+
+install_errors=$(mktemp) || exit 1
+
+set -o pipefail
+{ /bin/bash "$root_dir"/src/bin/install 2>&1 1>&3 | tee "$install_errors" >&2; } 3>&1 || exit 1
+set +o pipefail
+
+log_header "Testing that every listed plugin installed"
+
+# A failed plugin still leaves its link and the installer exits 0: check the directory and stderr.
+not_installed=$(
+  PROFILE_D_DEFINE_ONLY=1 \. "$root_dir"/src/bin/install || exit 1
+  \. ~/.profiledrc || exit 1
+
+  for entry in "${PLUGINS[@]}"; do
+    name=$(plugin_name "$entry") || name=$entry
+    if [ ! -d ~/.profile.d/plugins/"$name" ] || grep -qF -- "$entry" "$install_errors"; then
+      echo "$name"
+    fi
+  done
+) || exit 1
+
+if [ -n "$not_installed" ]; then
+  echo "Plugins that did not install:" >&2
+  echo "$not_installed" >&2
+  exit 1
+fi
 
 log_header "Testing update"
 

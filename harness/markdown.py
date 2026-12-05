@@ -5,7 +5,8 @@ A paragraph, list item or quote is one line, and a dash is the em dash, never a 
 Prose is checked for the dash in paragraphs, headings and table cells; a quote keeps its hyphens.
 Fenced code, code spans, HTML comments, display math, front matter and block HTML are not prose.
 A fence the file never closes fails the check.
-Files under a test, fixture, harness, dependency, build-output or coverage folder are not checked.
+Files under a test, fixture, dependency, build-output or coverage folder are not checked.
+Neither are files under a `harness/` folder holding no `__init__.py`.
 Every run first checks planted sources, and fails when one reads wrong.
 """
 
@@ -19,7 +20,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKIPPED = {
-    "harness",
     "node_modules",
     "tests",
     "test",
@@ -192,6 +192,7 @@ def markdown_files() -> list[str]:
         for entry in _all_files()
         if entry.endswith(".md")
         and not SKIPPED & set(Path(entry).parts)
+        and not _in_harness_folder(entry)
         and (not paths or any(entry == path or entry.startswith(f"{path}/") for path in paths))
     ]
 
@@ -215,6 +216,15 @@ def _all_files() -> list[str]:
         for path in REPO_ROOT.rglob("*")
         if path.is_file()
         and not any(part in {"__pycache__", "node_modules", ".git"} for part in path.parts)
+    )
+
+
+def _in_harness_folder(entry: str) -> bool:
+    parts = Path(entry).parts
+
+    return any(
+        part == "harness" and not REPO_ROOT.joinpath(*parts[: index + 1], "__init__.py").is_file()
+        for index, part in enumerate(parts[:-1])
     )
 
 

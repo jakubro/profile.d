@@ -50,7 +50,7 @@ The one-level-deep rule means a directory in `home/` is claimed whole. That is d
 
 ## Tests
 
-`tests/test.sh <image>` runs the suite in a container against a distribution image; `tests/test-entrypoint.sh` is what runs inside it, and calls the unit tests before doing a real install, an update, and a mise exercise.
+`tests/test.sh <image>` runs the suite in a container against a distribution image; `tests/test-entrypoint.sh` is what runs inside it, and calls the unit tests before doing a real install, an update, and a mise exercise. After the install it fails, naming each plugin, when a plugin the test's `.profiledrc` lists is not a directory under `~/.profile.d/plugins/` or the installer reported its entry on stderr — the installer itself carries on past a failed plugin and exits 0.
 
 `tests/test-install.sh` covers `get_lib_remote`, `install_dir`'s refusal to link a path onto itself, and which plugins `uninstall_plugins` decides to remove; it sources `bin/install` with `PROFILE_D_DEFINE_ONLY` set, which suppresses the call to `main`, and drives the removal cases against a throwaway `$HOME`. `tests/test-prompt-hooks.sh` sources the prompt-hook registration file directly inside an interactive shell, since the hook is a no-op without one.
 

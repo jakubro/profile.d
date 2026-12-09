@@ -6,14 +6,16 @@ one subject needs more lines is accepted with a one-line reason.
 A Python module holds one subject: one behaviour class, or functions on one subject. Dataclasses, enums,
 protocols, NamedTuples, TypedDicts and exceptions are value types and sit beside it; two public classes
 that are not value types are two subjects. A test module is judged by length alone.
-JavaScript and TypeScript files are read for length; ESLint counts their components and classes.
+JavaScript and TypeScript files, shell scripts (`*.sh`, `*.bash`) and files with no suffix opening with `#!`
+are read for length; ESLint counts the components and classes of JavaScript and TypeScript. A script whose
+shebang names python or `uv run --script` is judged as a Python module. A link is not read, only its target.
 `.concern-reasons.json` at the repository root maps a path to `{"lines": REASON, "subjects": REASON}`, a kind
 present only where the file breaks that rule. The file must exist. An entry with no reason, one whose file
 no longer breaks its rule, and one naming a path the run does not read all fail.
 `--list` prints each offence with its reason. `--accept REASON` adds REASON for every offence with no entry
 and removes nothing.
 Files under a folder named `harness` that holds no `__init__.py`, under a dependency, build-output or
-coverage folder, and under another column's own folder are not read.
+coverage folder, and under a nested repository that carries its own harness are not read.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import argparse
 import ast
 import builtins
 import json
+import re
 import subprocess
 import sys
 from functools import cache
@@ -34,6 +37,8 @@ KINDS = ("lines", "subjects")
 PRODUCTION_CAP = 500
 TEST_CAP = 1000
 JS_SUFFIXES = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx")
+SHELL_SUFFIXES = (".sh", ".bash")
+PYTHON_SHEBANG = re.compile(r"^#!.*(python|uv run --script)")
 SKIPPED_PARTS = {
     "__pycache__",
     "node_modules",
@@ -110,8 +115,19 @@ def _test_path(entry: str) -> bool:
     )
 
 
+def _first_line(entry: str) -> str:
+    with (REPO_ROOT / entry).open("rb") as handle:
+        return handle.readline(256).decode("utf-8", errors="replace")
+
+
+def _is_python(entry: str) -> bool:
+    return entry.endswith(".py") or (
+        Path(entry).suffix == "" and PYTHON_SHEBANG.match(_first_line(entry)) is not None
+    )
+
+
 def _offences(entry: str) -> dict[str, str]:
-    source = (REPO_ROOT / entry).read_text(encoding="utf-8")
+    source = (REPO_ROOT / entry).read_text(encoding="utf-8", errors="replace")
     cap = TEST_CAP if _test_path(entry) else PRODUCTION_CAP
     length = len(source.splitlines())
     found = {}
@@ -119,7 +135,7 @@ def _offences(entry: str) -> dict[str, str]:
     if length > cap:
         found["lines"] = f"{length} lines, cap {cap}"
 
-    if entry.endswith(".py") and not _test_path(entry):
+    if _is_python(entry) and not _test_path(entry):
         classes = _behaviour_classes(source)
 
         if len(classes) > 1:
@@ -144,7 +160,7 @@ def _git(*args: str) -> str | None:
 
 
 def _all_files() -> list[str]:
-    # `git ls-files` lists the enclosing repository when this column sits inside a bigger one.
+    # `git ls-files` lists the enclosing repository when this one sits inside a bigger one.
     toplevel = _git("rev-parse", "--show-toplevel")
 
     if toplevel is not None and Path(toplevel.strip()).resolve() == REPO_ROOT:
@@ -162,7 +178,7 @@ def _all_files() -> list[str]:
 
 
 @cache
-def _holds_other_column(folder: str) -> bool:
+def _holds_other_repository(folder: str) -> bool:
     return (REPO_ROOT / folder / "harness" / "common.just").is_file()
 
 
@@ -173,16 +189,24 @@ def _in_harness_folder(parts: tuple[str, ...]) -> bool:
     )
 
 
+def _is_script(entry: str) -> bool:
+    return entry.endswith((*JS_SUFFIXES, *SHELL_SUFFIXES, ".py")) or (
+        Path(entry).suffix == "" and _first_line(entry).startswith("#!")
+    )
+
+
 def _is_read(entry: str) -> bool:
     parts = Path(entry).parts
+    path = REPO_ROOT / entry
 
     return (
-        entry.endswith((*JS_SUFFIXES, ".py"))
-        and not SKIPPED_PARTS & set(parts)
+        not SKIPPED_PARTS & set(parts)
         and not any(part.startswith(".venv") for part in parts)
         and not _in_harness_folder(parts)
-        and not any(_holds_other_column("/".join(parts[:end])) for end in range(1, len(parts)))
-        and (REPO_ROOT / entry).is_file()
+        and not any(_holds_other_repository("/".join(parts[:end])) for end in range(1, len(parts)))
+        and path.is_file()
+        and not path.is_symlink()
+        and _is_script(entry)
     )
 
 

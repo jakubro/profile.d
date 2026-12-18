@@ -139,23 +139,22 @@ tree() {
 
   { read -r spare <"$PAUSE_PID_FILE"; } 2>/dev/null || true
 
-  { cat /proc/[0-9]*/stat 2>/dev/null || true; } | awk -v root="$SELF_PID" -v own="$OWN_GROUP" -v depth="$NS_DEPTH" -v spare="$spare" '
+  # awk reads /proc only through its input: mawk aborts on a file whose process exits while it is read
+  {
+    cat /proc/[0-9]*/stat 2>/dev/null || true
+    grep -H '^NSpid:' /proc/[0-9]*/status 2>/dev/null || true
+  } | awk -v root="$SELF_PID" -v own="$OWN_GROUP" -v depth="$NS_DEPTH" -v spare="$spare" '
+    /^\/proc\// {
+      split($0, path, "/")
+      split($0, parts, "[ \t]+")
+      ns[path[3]] = parts[depth + 1]
+      next
+    }
     {
       rest = $0
       sub(/^.*\) /, "", rest)
       split(rest, field, " ")
       parent[$1] = field[2]; group[$1] = field[3]; state[$1] = field[1]
-    }
-    function own_pid(proc,   file, line, parts) {
-      file = "/proc/" proc "/status"
-      while ((getline line < file) > 0) {
-        if (line ~ /^NSpid:/) {
-          split(line, parts, "[ \t]+")
-          close(file)
-          return parts[depth + 1]
-        }
-      }
-      close(file)
     }
     END {
       found[root] = 1; grew = 1
@@ -165,7 +164,7 @@ tree() {
       }
       for (p in found) {
         if (p == root || group[p] == own || state[p] ~ /^Z/) continue
-        mine = own_pid(p)
+        mine = ns[p]
         if (mine != "" && mine != spare) out = out (out == "" ? "" : " ") mine ":" p
       }
       print out
@@ -191,37 +190,32 @@ describe() {
 # PSS counts a page shared between processes once, where summing RSS counts it once per process.
 # A process whose smaps_rollup this user cannot read, another user's or a non-dumpable one, counts by its RSS.
 pss_kb() {
-  awk -v tokens="$1" '
-    function kb(proc,   file, line, parts) {
-      file = "/proc/" proc "/smaps_rollup"
-      while ((getline line < file) > 0) {
-        if (line ~ /^Pss:/) {
-          split(line, parts, " ")
-          close(file)
-          return parts[2]
-        }
-      }
-      close(file)
+  local token proc key value kb total=0
 
-      file = "/proc/" proc "/status"
-      while ((getline line < file) > 0) {
-        if (line ~ /^VmRSS:/) {
-          split(line, parts, " ")
-          close(file)
-          return parts[2]
-        }
-      }
-      close(file)
-      return 0
-    }
-    BEGIN {
-      n = split(tokens, token, " ")
-      for (i = 1; i <= n; i++) {
-        split(token[i], pair, ":")
-        total += kb(pair[2])
-      }
-      print total + 0
-    }'
+  for token in $1; do
+    proc=${token##*:}
+    kb=
+
+    while read -r key value _; do
+      if [[ $key == Pss: ]]; then
+        kb=$value
+        break
+      fi
+    done 2>/dev/null <"/proc/$proc/smaps_rollup" || true
+
+    if [[ -z $kb ]]; then
+      while read -r key value _; do
+        if [[ $key == VmRSS: ]]; then
+          kb=$value
+          break
+        fi
+      done 2>/dev/null <"/proc/$proc/status" || true
+    fi
+
+    total=$((total + ${kb:-0}))
+  done
+
+  echo "$total"
 }
 
 main

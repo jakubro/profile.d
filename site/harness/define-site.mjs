@@ -34,8 +34,12 @@ export function defineSite({
     base,
     trailingSlash: 'always',
     logger: { entrypoint: './harness/logger.mjs' },
-    // A budget, not Vite's 500 kB: mermaid's layout engine, loaded on demand, is one module past it.
-    vite: { build: { chunkSizeWarningLimit: 1500 } },
+    vite: {
+      // A budget, not Vite's 500 kB: mermaid's layout engine, loaded on demand, is one module past it.
+      build: { chunkSizeWarningLimit: 1600 },
+      // A list replaces Vite's default of site/, so narrowing it to docs/ would lock the site out of itself.
+      server: { fs: { allow: [REPO_ROOT] } },
+    },
     markdown: {
       processor: unified({
         smartypants: false,

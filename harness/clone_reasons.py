@@ -1,7 +1,8 @@
-"""Fail on an accepted jscpd clone with no reason in .jscpd-reasons.json, or a reason with no clone.
+"""Fail on a clone the jscpd SARIF report finds with no reason in .jscpd-reasons.json, or a reason with no clone.
 
-Also fails on an accepted clone the SARIF report finds fewer times than the baseline accepts.
-With --list, first prints each accepted clone with its reason and both sides of every pair.
+Reasons are keyed by the report's jscpdCloneHash/v1, since no jscpd report names the fingerprints
+the baseline keeps. Also fails when the report finds another number of clones than the baseline accepts.
+With --list, first prints each clone with its reason and both sides of every pair.
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from collections import defaultdict
 from pathlib import Path
 
 
-accepted = json.loads(Path(".jscpd-baseline.json").read_text(encoding="utf-8"))["fingerprints"]
+baseline = json.loads(Path(".jscpd-baseline.json").read_text(encoding="utf-8"))
+accepted = sum(baseline["fingerprints"].values())
 reasons = json.loads(Path(".jscpd-reasons.json").read_text(encoding="utf-8"))
 report = next(argument for argument in sys.argv[1:] if argument != "--list")
 run = json.loads(Path(report).read_text(encoding="utf-8"))["runs"][0]
@@ -38,29 +40,30 @@ for result in run["results"]:
     )
 
 if "--list" in sys.argv[1:]:
-    for fingerprint in accepted:
+    for fingerprint in sorted(pairs):
         print(f"{fingerprint}  {reasons.get(fingerprint, '').strip() or '(no reason)'}")
 
         for pair in pairs[fingerprint]:
             print(f"    {pair}")
 
+found = len(run["results"])
 problems = [
     *(
-        f"{fingerprint}: accepted without a reason ({'; '.join(pairs[fingerprint])})"
-        for fingerprint in accepted
+        f"{fingerprint}: accepted without a reason ({'; '.join(sides)})"
+        for fingerprint, sides in pairs.items()
         if not reasons.get(fingerprint, "").strip()
     ),
     *(
         f"{fingerprint}: reason for no accepted clone"
         for fingerprint in reasons
-        if fingerprint not in accepted
-    ),
-    *(
-        f"{fingerprint}: accepted {count} time{'s' * (count != 1)}, the scan finds {len(pairs[fingerprint])}"
-        for fingerprint, count in accepted.items()
-        if len(pairs[fingerprint]) < count
+        if fingerprint not in pairs
     ),
 ]
+
+if found != accepted:
+    problems.append(
+        f".jscpd-baseline.json accepts {accepted} clone{'s' * (accepted != 1)}, the scan finds {found}",
+    )
 
 if problems:
     print("\n".join(problems), file=sys.stderr)

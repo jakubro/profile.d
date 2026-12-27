@@ -8,6 +8,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 import 'pins.just'
 import 'flavours.just'
 
+export npm_config_update_notifier := "false"
+
 RUN_CAPPED := source_directory() / "run-capped.sh"
 WARNINGS := "python3 -I " + source_directory() / "warnings.py"
 JSCPD := "npx --yes jscpd@" + PIN_JSCPD + " --config .jscpd.json --baseline .jscpd-baseline.json"

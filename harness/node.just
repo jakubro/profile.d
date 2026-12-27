@@ -6,8 +6,6 @@
 import 'common.just'
 import 'node-caps.just'
 
-export npm_config_update_notifier := "false"
-
 NODE_MUTATE_CHILDREN := "4"
 DRAW := source_directory() / "draw.sh"
 
